@@ -1,0 +1,9 @@
+{
+    "general": {
+        "idle": {
+            "inhibitWhenAudio": true,
+            "lockBeforeSleep": false,
+            "timeouts": []
+        }
+    }
+}

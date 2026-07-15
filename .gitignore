@@ -1,0 +1,11 @@
+/out/
+/work/
+/profile/airootfs/opt/villode/
+/profile/airootfs/usr/lib/qt6/qml/Caelestia/
+/profile/airootfs/usr/lib/qt6/qml/M3Shapes/
+/profile/airootfs/usr/lib/libcava.so*
+/profile/airootfs/usr/share/fonts/TTF/MaterialSymbols*.ttf
+/profile/airootfs/usr/share/fonts/TTF/Rubik*.ttf
+/profile/airootfs/usr/share/fonts/TTF/CaskaydiaCoveNerdFont*.ttf
+*.iso
+*.iso.sha256

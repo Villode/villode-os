@@ -1,0 +1,23 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+cache_dir="${XDG_CACHE_HOME:-$HOME/.cache}"
+log_dir="$cache_dir/villode-os"
+mkdir -p "$log_dir"
+
+# Hyprland starts exec-once commands concurrently. Give the compositor,
+# GtkLayerShell and the component installation a short, bounded settling
+# period before creating the layer surfaces.
+for _ in {1..30}; do
+    if [[ -S "${XDG_RUNTIME_DIR:-/run/user/$UID}/${WAYLAND_DISPLAY:-wayland-1}" ]] &&
+       command -v villode-dock >/dev/null 2>&1; then
+        break
+    fi
+    sleep 0.1
+done
+
+rm -f "$cache_dir/villode-dock.pid" \
+      "$cache_dir/villode-dock.instance.lock" \
+      "$cache_dir/villode-dock.operation.lock"
+
+exec villode-dock --run >>"$log_dir/dock.log" 2>&1

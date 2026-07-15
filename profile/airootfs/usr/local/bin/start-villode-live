@@ -1,0 +1,36 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+export XDG_CURRENT_DESKTOP=Hyprland
+export XDG_SESSION_DESKTOP=Villode-OS-Live
+export XDG_SESSION_TYPE=wayland
+export QT_QPA_PLATFORM='wayland;xcb'
+export MOZ_ENABLE_WAYLAND=1
+export XDG_CACHE_HOME="${XDG_CACHE_HOME:-$HOME/.cache}"
+
+log_dir="$XDG_CACHE_HOME/villode-os"
+install_marker="$XDG_CACHE_HOME/villode-live-components-ready"
+mkdir -p "$log_dir"
+
+if [[ ! -e "$install_marker" && -x /opt/villode/release/install.sh ]]; then
+    mkdir -p "$XDG_CACHE_HOME/villode-caelestia"
+    ln -sfn /opt/villode/sources "$XDG_CACHE_HOME/villode-caelestia/sources"
+    # The immutable ISO tree is owned by root while the Live session runs as
+    # villode. Allow Git to verify the pinned embedded repositories without
+    # weakening safe.directory globally.
+    for component in shell zh desktop launcher dock; do
+        git config --global --add safe.directory "/opt/villode/sources/$component"
+    done
+    if /opt/villode/release/install.sh \
+        --all --offline --no-deps --no-start --no-session \
+        --no-native-build --no-hyprland --keep-existing \
+        >"$log_dir/component-install.log" 2>&1; then
+        touch "$install_marker"
+    else
+        printf 'Villode Live components failed to install. See %s\n' \
+            "$log_dir/component-install.log" >&2
+    fi
+fi
+
+exec dbus-run-session start-hyprland -- \
+    --config "$HOME/.config/hypr/hyprland.conf"

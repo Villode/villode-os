@@ -1,0 +1,63 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+# Minimal Live-ISO compatibility frontend. The full Caelestia CLI is installed
+# on the target system; the Live environment only needs deterministic shell
+# lifecycle commands without an AUR/network dependency.
+if [[ "${1:-}" == shell ]]; then
+    shift
+    config=caelestia
+    kill=false
+    detached=false
+    passthrough=()
+    while (($#)); do
+        case "$1" in
+            -k|--kill) kill=true ;;
+            -d|--daemon) detached=true ;;
+            -c|--config)
+                shift
+                config="${1:?missing config name}"
+                ;;
+            *) passthrough+=("$1") ;;
+        esac
+        shift
+    done
+    if $kill; then
+        exec qs -c "$config" -k
+    elif $detached; then
+        exec qs -c "$config" -n -d "${passthrough[@]}"
+    else
+        exec qs -c "$config" "${passthrough[@]}"
+    fi
+fi
+
+if [[ "${1:-}" == wallpaper ]]; then
+    shift
+    wallpaper=""
+    while (($#)); do
+        case "$1" in
+            -f|--file)
+                shift
+                wallpaper="${1:?missing wallpaper path}"
+                ;;
+        esac
+        shift
+    done
+    state_dir="${XDG_STATE_HOME:-$HOME/.local/state}/caelestia/wallpaper"
+    if [[ -n "$wallpaper" ]]; then
+        wallpaper="$(readlink -f "$wallpaper")"
+        [[ -f "$wallpaper" ]] || {
+            echo "Wallpaper does not exist: $wallpaper" >&2
+            exit 66
+        }
+        mkdir -p "$state_dir"
+        printf '%s\n' "$wallpaper" > "$state_dir/path.txt"
+        ln -sfn "$wallpaper" "$state_dir/current"
+        exit 0
+    fi
+    [[ -f "$state_dir/path.txt" ]] && cat "$state_dir/path.txt"
+    exit 0
+fi
+
+echo "The Villode OS Live image supports shell lifecycle and wallpaper selection." >&2
+exit 64

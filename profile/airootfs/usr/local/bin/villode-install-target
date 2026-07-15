@@ -1,0 +1,59 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+target="${1:-/mnt}"
+[[ -f "$target/etc/os-release" && -x "$target/usr/bin/pacman" ]] || {
+    echo "目标系统无效或未挂载：$target" >&2
+    exit 66
+}
+[[ -d /opt/villode/release && -d /opt/villode/sources ]] || {
+    echo "Live 介质缺少离线 Villode 发布内容。" >&2
+    exit 66
+}
+
+target_user="$(awk -F: '$3 >= 1000 && $3 < 60000 && $7 !~ /(nologin|false)$/ { print $1; exit }' "$target/etc/passwd")"
+[[ -n "$target_user" ]] || {
+    echo "目标系统没有普通用户，请先在 Archinstall 中创建用户。" >&2
+    exit 65
+}
+target_home="$(awk -F: -v user="$target_user" '$1 == user { print $6; exit }' "$target/etc/passwd")"
+target_uid="$(stat -c %u "$target$target_home")"
+target_gid="$(stat -c %g "$target$target_home")"
+
+echo "正在为 $target_user 安装 Villode 桌面依赖……"
+arch-chroot "$target" pacman -S --needed --noconfirm \
+    alacritty curl fcitx5 fcitx5-chinese-addons fcitx5-gtk fcitx5-qt \
+    firefox git gst-libav gst-plugin-va gst-plugins-bad gst-plugins-good \
+    gst-plugins-ugly gstreamer gtk-layer-shell gtk3 hyprland jq nautilus \
+    network-manager-applet networkmanager noto-fonts noto-fonts-cjk patch \
+    pipewire pipewire-alsa pipewire-pulse polkit-gnome python-gobject \
+    qt6-wayland quickshell rsync sddm sudo ttf-jetbrains-mono-nerd uwsm \
+    webkit2gtk-4.1 wireplumber xdg-desktop-portal-hyprland
+
+rm -rf "$target/opt/villode"
+mkdir -p "$target/opt"
+cp -a /opt/villode "$target/opt/villode"
+
+install -d -m700 -o "$target_uid" -g "$target_gid" \
+    "$target$target_home/.cache/villode-caelestia"
+ln -sfn /opt/villode/sources "$target$target_home/.cache/villode-caelestia/sources"
+chown -h "$target_uid:$target_gid" "$target$target_home/.cache/villode-caelestia/sources"
+
+sudoers="$target/etc/sudoers.d/99-villode-installer"
+printf '%s ALL=(ALL:ALL) NOPASSWD: ALL\n' "$target_user" > "$sudoers"
+chmod 440 "$sudoers"
+cleanup() { rm -f "$sudoers"; }
+trap cleanup EXIT
+
+arch-chroot "$target" runuser -u "$target_user" -- \
+    env HOME="$target_home" XDG_CACHE_HOME="$target_home/.cache" \
+    XDG_CONFIG_HOME="$target_home/.config" XDG_DATA_HOME="$target_home/.local/share" \
+    XDG_STATE_HOME="$target_home/.local/state" \
+    /opt/villode/release/install.sh \
+    --all --offline --no-deps --no-start --replace-existing
+
+arch-chroot "$target" systemctl enable NetworkManager.service sddm.service
+cleanup
+trap - EXIT
+
+echo "Villode OS 已部署到 $target。现在可以重启进入 Villode Hyprland。"

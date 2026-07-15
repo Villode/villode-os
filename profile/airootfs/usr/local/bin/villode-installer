@@ -1,0 +1,27 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+cat <<'EOF'
+Villode OS 安装向导（第一阶段）
+
+安装器将启动 Archinstall 完成磁盘、用户、引导器和基础系统安装。
+当前预览版本会在 Archinstall 完成后给出 Villode 桌面的部署命令。
+
+重要：继续操作可能会格式化所选磁盘，请确认已备份数据。
+EOF
+
+read -r -p "输入 INSTALL 继续，其他内容取消：" answer
+[[ "$answer" == INSTALL ]] || exit 0
+
+sudo archinstall
+
+cat <<'EOF'
+
+Archinstall 已退出。
+
+如果目标系统仍挂载在 /mnt，可在重启前执行：
+  sudo villode-install-target /mnt
+
+第一阶段不会在未确认目标用户和挂载点前自动修改新系统。
+EOF
+read -r -p "按回车键返回 Live 桌面…"

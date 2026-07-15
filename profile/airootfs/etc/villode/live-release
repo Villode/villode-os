@@ -1,0 +1,7 @@
+NAME="Villode OS"
+ID=villode
+ID_LIKE=arch
+PRETTY_NAME="Villode OS Live"
+VERSION_ID="rolling"
+HOME_URL="https://github.com/Villode"
+SUPPORT_URL="https://github.com/Villode/villode-os/issues"

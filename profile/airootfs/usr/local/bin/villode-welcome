@@ -1,0 +1,17 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+marker="${XDG_CACHE_HOME:-$HOME/.cache}/villode-welcome-shown"
+[[ -e "$marker" ]] && exit 0
+mkdir -p "$(dirname "$marker")"
+touch "$marker"
+
+sleep 2
+if zenity --question \
+    --title="欢迎使用 Villode OS" \
+    --width=460 \
+    --ok-label="安装 Villode OS" \
+    --cancel-label="继续体验" \
+    --text="<big><b>Villode OS Live</b></big>\n\n你可以先体验完整桌面，也可以启动安装向导。"; then
+    exec alacritty --title "Villode OS Installer" -e villode-installer
+fi

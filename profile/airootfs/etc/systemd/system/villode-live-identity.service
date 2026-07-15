@@ -1,0 +1,12 @@
+[Unit]
+Description=Apply Villode OS live identity
+Before=greetd.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/cp /etc/villode/live-release /run/os-release
+# Public password for the disposable Live account only: villode
+ExecStart=/usr/bin/usermod --password $$6$$villode-live$$OeLPHs9VxhK8gpbnvEkMMzMZWde8UXkcw3tj5YVISUtuuoPoBysBhrEHUtDOn29hCWEDng0Lji1q/LNn2kkbl1 villode
+
+[Install]
+WantedBy=multi-user.target
